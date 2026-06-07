@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>tips.solutip — Prompt Generator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --navy: #1A2744; --yellow: #F5C842; --yellow-light: #FFF8D6; --yellow-dark: #7A5C00;
+      --green: #D4EDD6; --green-text: #2D6B35;
+      --cream: #FAFAF7; --border: rgba(26,39,68,0.12); --border-hover: rgba(26,39,68,0.28);
+      --text-primary: #1A1A1A; --text-secondary: #6B6B6B; --text-tertiary: #ABABAB;
+      --bg: #FAFAF7; --card: #FFFFFF;
+      --r-sm: 8px; --r-md: 12px; --r-lg: 16px;
+      --shadow: 0 1px 4px rgba(0,0,0,0.07);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #141414; --cream: #1E1E1E; --card: #1E1E1E;
+        --border: rgba(255,255,255,0.1); --border-hover: rgba(255,255,255,0.22);
+        --text-primary: #F0F0F0; --text-secondary: #9A9A9A; --text-tertiary: #555;
+        --yellow-light: #2A2210; --yellow-dark: #F5C842;
+        --green: #1A2E1C; --green-text: #6FCF79;
+        --shadow: 0 1px 4px rgba(0,0,0,0.3);
+      }
+    }
+    body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; background: var(--bg); color: var(--text-primary); -webkit-font-smoothing: antialiased; }
+    .wrap { max-width: 660px; margin: 0 auto; padding: 0 1rem 5rem; }
+
+    /* header */
+    .header { text-align: center; padding: 2.5rem 1rem 1.75rem; }
+    .logo { display: inline-flex; align-items: center; gap: 9px; margin-bottom: 5px; }
+    .logo-mark { width: 30px; height: 30px; background: var(--navy); border-radius: 9px; display: flex; align-items: center; justify-content: center; }
+    .logo-mark svg { width: 15px; height: 15px; fill: var(--yellow); }
+    .logo-name { font-size: 19px; font-weight: 600; letter-spacing: -0.4px; }
+    .tagline { font-size: 13px; color: var(--text-secondary); margin-bottom: 8px; }
+    .header-rule { width: 36px; height: 3px; background: var(--yellow); border-radius: 2px; margin: 12px auto 0; }
+
+    /* cards */
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 1.125rem 1.25rem; margin-bottom: .875rem; box-shadow: var(--shadow); }
+    .label { font-size: 11px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 9px; }
+
+    /* topic input */
+    .topic-input { width: 100%; border: 1px solid var(--border); border-radius: var(--r-sm); padding: 10px 13px; font-size: 15px; font-family: inherit; background: var(--cream); color: var(--text-primary); resize: none; height: 72px; line-height: 1.6; transition: border-color .15s; }
+    .topic-input:focus { outline: none; border-color: var(--yellow); background: var(--card); }
+    .topic-input::placeholder { color: var(--text-tertiary); }
+    .topic-input.err { border-color: #E24B4A; }
+
+    /* chips */
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { padding: 5px 12px; border-radius: 20px; border: 1px solid var(--border); font-size: 13px; font-family: inherit; cursor: pointer; color: var(--text-secondary); background: var(--cream); transition: all .15s; user-select: none; }
+    .chip:hover { border-color: var(--yellow); color: var(--text-primary); }
+    .chip.on { background: var(--yellow-light); border-color: var(--yellow); color: var(--yellow-dark); font-weight: 500; }
+
+    /* grid */
+    .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: .875rem; }
+    @media (max-width: 500px) { .g2 { grid-template-columns: 1fr; } }
+
+    /* button */
+    .gen-btn { width: 100%; padding: 13px; border-radius: var(--r-md); border: none; background: var(--navy); color: var(--yellow); font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: .25rem; box-shadow: 0 2px 12px rgba(26,39,68,.18); letter-spacing: -.2px; transition: opacity .15s; }
+    .gen-btn:hover { opacity: .88; }
+    .gen-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+    /* output */
+    .out-section { display: none; margin-top: 1.75rem; }
+    .out-section.show { display: block; }
+    .out-label { font-size: 11px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: .6px; margin-bottom: .875rem; }
+
+    .prompt-box { background: var(--card); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow); overflow: hidden; }
+    .prompt-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--cream); }
+    .prompt-tag { font-size: 11px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .5px; }
+    .copy-btn { padding: 4px 12px; border-radius: 6px; border: 1px solid var(--border); font-size: 12px; font-family: inherit; cursor: pointer; color: var(--text-secondary); background: var(--card); transition: all .15s; display: flex; align-items: center; gap: 4px; }
+    .copy-btn:hover { background: var(--yellow-light); border-color: var(--yellow); color: var(--yellow-dark); }
+    .copy-btn.ok { background: var(--green); border-color: var(--green-text); color: var(--green-text); }
+
+    .prompt-body { padding: 1rem 1.25rem; font-size: 13.5px; line-height: 1.85; color: var(--text-primary); white-space: pre-wrap; word-break: break-word; }
+
+    .copy-all-btn { width: 100%; margin-top: 10px; padding: 11px; border-radius: var(--r-md); border: 1px solid var(--border); background: var(--card); font-size: 14px; font-weight: 500; font-family: inherit; cursor: pointer; color: var(--text-secondary); display: flex; align-items: center; justify-content: center; gap: 6px; transition: all .15s; box-shadow: var(--shadow); }
+    .copy-all-btn:hover { border-color: var(--yellow); color: var(--yellow-dark); background: var(--yellow-light); }
+    .copy-all-btn.ok { border-color: var(--green-text); color: var(--green-text); background: var(--green); }
+
+    .regen-btn { width: 100%; margin-top: 8px; padding: 11px; border-radius: var(--r-md); border: 1px solid var(--border); background: transparent; font-size: 13px; font-family: inherit; cursor: pointer; color: var(--text-tertiary); display: flex; align-items: center; justify-content: center; gap: 6px; transition: all .15s; }
+    .regen-btn:hover { color: var(--text-secondary); border-color: var(--border-hover); }
+
+    /* how to use */
+    .how { background: var(--yellow-light); border: 1px solid var(--yellow); border-radius: var(--r-md); padding: 12px 14px; margin-top: 10px; font-size: 13px; color: var(--yellow-dark); line-height: 1.7; }
+    .how strong { font-weight: 600; }
+
+    /* history */
+    .divider { font-size: 11px; font-weight: 600; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: .6px; margin: 2rem 0 .875rem; }
+    .hist-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: var(--card); border: 1px solid var(--border); border-radius: var(--r-md); cursor: pointer; gap: 12px; margin-bottom: 6px; transition: all .15s; box-shadow: var(--shadow); }
+    .hist-item:hover { border-color: var(--border-hover); background: var(--cream); }
+    .hist-topic { font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hist-meta { font-size: 11px; color: var(--text-tertiary); margin-top: 1px; }
+    .hist-badge { font-size: 11px; padding: 3px 9px; border-radius: 10px; background: var(--yellow-light); color: var(--yellow-dark); border: 1px solid var(--yellow); white-space: nowrap; flex-shrink: 0; font-weight: 500; }
+    .hist-empty { text-align: center; padding: 2.5rem 1rem; color: var(--text-tertiary); font-size: 13px; line-height: 1.7; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="header">
+    <div class="logo">
+      <div class="logo-mark">
+        <svg viewBox="0 0 16 16"><circle cx="8" cy="5.5" r="3.5"/><rect x="6.5" y="9" width="3" height="4.5" rx="1"/><rect x="5" y="13" width="6" height="1.5" rx="0.75"/></svg>
+      </div>
+      <span class="logo-name">tips.solutip</span>
+    </div>
+    <div class="tagline">prompt generator untuk konten Threads</div>
+    <div class="header-rule"></div>
+  </header>
+
+  <!-- TOPIC -->
+  <div class="card">
+    <div class="label">Topik konten</div>
+    <textarea class="topic-input" id="topicInput" placeholder="Tulis topiknya di sini. Makin spesifik makin bagus. Contoh: cara bangun pagi tanpa rasa malas, tips hemat uang akhir bulan, cara fokus kerja dari rumah..."></textarea>
+  </div>
+
+  <!-- CATEGORY + OPTIONS -->
+  <div class="g2">
+    <div class="card">
+      <div class="label">Kategori</div>
+      <div class="chips" id="catChips">
+        <div class="chip on" data-val="Produktivitas">Produktivitas</div>
+        <div class="chip" data-val="Habit">Habit</div>
+        <div class="chip" data-val="Self improvement">Self improvement</div>
+        <div class="chip" data-val="Finansial">Finansial</div>
+        <div class="chip" data-val="Rumah & lifestyle">Rumah & lifestyle</div>
+        <div class="chip" data-val="Relasi">Relasi</div>
+        <div class="chip" data-val="Kesehatan">Kesehatan</div>
+        <div class="chip" data-val="Karier">Karier</div>
+        <div class="chip" data-val="Mindset">Mindset</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card" style="margin-bottom:.875rem">
+        <div class="label">Tone</div>
+        <div class="chips" id="toneChips">
+          <div class="chip on" data-val="Friendly & hangat">Friendly</div>
+          <div class="chip" data-val="Inspiratif">Inspiratif</div>
+          <div class="chip" data-val="Santai & conversational">Santai</div>
+          <div class="chip" data-val="Edukatif & informatif">Edukatif</div>
+          <div class="chip" data-val="To the point">To the point</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="label">Format thread</div>
+        <div class="chips" id="fmtChips">
+          <div class="chip on" data-val="utas 5 poin">Utas 5 poin</div>
+          <div class="chip" data-val="utas 7 poin">Utas 7 poin</div>
+          <div class="chip" data-val="single post panjang">Single post</div>
+          <div class="chip" data-val="storytelling (cerita personal lalu insight)">Storytelling</div>
+          <div class="chip" data-val="kontra-intuitif (bantah anggapan umum)">Kontra-intuitif</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button class="gen-btn" id="genBtn" onclick="generate()">
+    ✦ &nbsp;Buat prompt
+  </button>
+
+  <!-- OUTPUT -->
+  <div class="out-section" id="outSection">
+    <div class="out-label">Prompt siap pakai</div>
+
+    <div class="prompt-box">
+      <div class="prompt-header">
+        <span class="prompt-tag">Copy → paste ke ChatGPT / Claude</span>
+        <button class="copy-btn" id="copyBtn" onclick="copyPrompt()">⎘ Salin</button>
+      </div>
+      <div class="prompt-body" id="promptBody"></div>
+    </div>
+
+    <div class="how">
+      <strong>Cara pakai:</strong> Salin prompt di atas → buka ChatGPT atau Claude → paste → kirim. AI akan langsung nulis utas Threads sesuai gaya tips.solutip.
+    </div>
+
+    <button class="copy-all-btn" id="copyAllBtn" onclick="copyPrompt()">⎘ &nbsp;Salin prompt</button>
+    <button class="regen-btn" onclick="generate()">↺ &nbsp;Generate ulang</button>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="divider">Riwayat prompt</div>
+  <div id="histWrap">
+    <div class="hist-empty">Belum ada riwayat.<br>Generate prompt dulu untuk menyimpannya di sini.</div>
+  </div>
+
+</div>
+<script>
+const S = {
+  cat: 'Produktivitas', tone: 'Friendly & hangat', fmt: 'utas 5 poin',
+  history: JSON.parse(localStorage.getItem('solutip_prompts') || '[]')
+};
+
+/* chips */
+function setupChips(id, key) {
+  document.getElementById(id).querySelectorAll('.chip').forEach(c => {
+    c.addEventListener('click', () => {
+      document.getElementById(id).querySelectorAll('.chip').forEach(x => x.classList.remove('on'));
+      c.classList.add('on');
+      S[key] = c.dataset.val;
+    });
+  });
+}
+setupChips('catChips', 'cat');
+setupChips('toneChips', 'tone');
+setupChips('fmtChips', 'fmt');
+
+/* prompt builder */
+function buildPrompt(topic, cat, tone, fmt) {
+  return `Kamu adalah content writer untuk akun Threads bernama "tips.solutip" dengan tagline "tips tips untuk hidup yang lebih baik."
+
+Tugas kamu: tulis ${fmt} untuk Threads dengan topik berikut:
+
+TOPIK: ${topic}
+KATEGORI: ${cat}
+TONE: ${tone}
+
+---
+
+PANDUAN GAYA MENULIS:
+- Bahasa Indonesia yang santai, hangat, dan terasa seperti teman pintar yang berbagi cerita — bukan guru yang menggurui
+- Setiap poin harus bernarasi dan mengalir, bukan sekadar bullet point satu kalimat. Tulis 3–5 kalimat per poin: ada konteks, ada insight, ada "kenapa ini penting"
+- Gunakan line break yang lega supaya nyaman dibaca di mobile
+- Pisahkan tiap poin dengan "—" pada baris sendiri
+- Hindari: terlalu motivasional berlebihan, bahasa baku kaku, jargon rumit, kalimat yang terdengar seperti AI
+- Boleh pakai "kamu", "aku", "kita" — terasa personal dan relatable
+
+FORMAT OUTPUT YANG DIINGINKAN:
+
+[HOOK]
+1–2 kalimat pembuka yang kuat. Bisa berupa pertanyaan, pernyataan kontra-intuitif, atau observasi yang langsung relate. Jangan mulai dengan "Kamu pasti pernah..." atau yang terlalu klise.
+
+[ISI THREAD]
+Tiap poin diawali dengan nomor (contoh: 1/5), diikuti narasi 3–5 kalimat yang mengalir. Bukan bullet. Bukan daftar. Cerita pendek yang punya bobot.
+
+[PENUTUP]
+1–2 kalimat penutup yang ringan dan terasa natural — bukan kesimpulan formal. Bisa berupa pengingat sederhana, atau undangan untuk refleksi.
+
+[CTA]
+Satu baris ajakan yang natural. Contoh: "Save kalau relate." / "Kamu pernah ngerasain juga?" / "Share ke yang lagi butuh baca ini."
+
+[HASHTAG]
+8–10 hashtag relevan. Campuran antara yang broad (#selfimprovement, #tipshidup) dan yang niche (#tipsolutip, #hiduplebihbaik).
+
+---
+
+Mulai langsung dari hook-nya. Jangan tambahkan penjelasan atau komentar sebelum atau sesudah konten.`;
+}
+
+/* generate */
+function generate() {
+  const topic = document.getElementById('topicInput').value.trim();
+  if (!topic) {
+    const inp = document.getElementById('topicInput');
+    inp.classList.add('err');
+    inp.focus();
+    setTimeout(() => inp.classList.remove('err'), 1400);
+    return;
+  }
+
+  const prompt = buildPrompt(topic, S.cat, S.tone, S.fmt);
+  document.getElementById('promptBody').textContent = prompt;
+  document.getElementById('outSection').classList.add('show');
+
+  // reset copy buttons
+  const cb = document.getElementById('copyBtn');
+  const ca = document.getElementById('copyAllBtn');
+  cb.className = 'copy-btn'; cb.textContent = '⎘ Salin';
+  ca.className = 'copy-all-btn'; ca.innerHTML = '⎘ &nbsp;Salin prompt';
+
+  // save to history
+  const item = {
+    id: Date.now(), topic, cat: S.cat, tone: S.tone, fmt: S.fmt, prompt,
+    time: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
+  };
+  S.history.unshift(item);
+  if (S.history.length > 30) S.history = S.history.slice(0, 30);
+  localStorage.setItem('solutip_prompts', JSON.stringify(S.history));
+  renderHistory();
+
+  document.getElementById('outSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* copy */
+function copyPrompt() {
+  const text = document.getElementById('promptBody').textContent;
+  if (!text) return;
+  navigator.clipboard.writeText(text).then(() => {
+    const cb = document.getElementById('copyBtn');
+    const ca = document.getElementById('copyAllBtn');
+    cb.className = 'copy-btn ok'; cb.textContent = '✓ Tersalin';
+    ca.className = 'copy-all-btn ok'; ca.innerHTML = '✓ &nbsp;Prompt tersalin!';
+    setTimeout(() => {
+      cb.className = 'copy-btn'; cb.textContent = '⎘ Salin';
+      ca.className = 'copy-all-btn'; ca.innerHTML = '⎘ &nbsp;Salin prompt';
+    }, 2500);
+  });
+}
+
+/* history */
+function loadFromHistory(id) {
+  const item = S.history.find(h => h.id === id);
+  if (!item) return;
+  document.getElementById('topicInput').value = item.topic;
+  S.cat = item.cat; S.tone = item.tone; S.fmt = item.fmt;
+  ['catChips','toneChips','fmtChips'].forEach(cid => {
+    const key = cid === 'catChips' ? 'cat' : cid === 'toneChips' ? 'tone' : 'fmt';
+    document.getElementById(cid).querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.val === S[key]));
+  });
+  document.getElementById('promptBody').textContent = item.prompt;
+  document.getElementById('outSection').classList.add('show');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderHistory() {
+  const wrap = document.getElementById('histWrap');
+  if (!S.history.length) {
+    wrap.innerHTML = '<div class="hist-empty">Belum ada riwayat.<br>Generate prompt dulu untuk menyimpannya di sini.</div>';
+    return;
+  }
+  wrap.innerHTML = S.history.map(item => `
+    <div class="hist-item" onclick="loadFromHistory(${item.id})">
+      <div style="min-width:0">
+        <div class="hist-topic">${item.topic}</div>
+        <div class="hist-meta">${item.cat} · ${item.tone.split(' ')[0]} · ${item.time}</div>
+      </div>
+      <div class="hist-badge">${item.fmt.split(' ').slice(0,2).join(' ')}</div>
+    </div>
+  `).join('');
+}
+
+renderHistory();
+</script>
+</body>
+</html>
