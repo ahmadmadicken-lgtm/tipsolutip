@@ -86,6 +86,23 @@
     .regen-btn { width: 100%; margin-top: 8px; padding: 11px; border-radius: var(--r-md); border: 1px solid var(--border); background: transparent; font-size: 13px; font-family: inherit; cursor: pointer; color: var(--text-tertiary); display: flex; align-items: center; justify-content: center; gap: 6px; transition: all .15s; }
     .regen-btn:hover { color: var(--text-secondary); border-color: var(--border-hover); }
 
+    /* topic bank */
+    .bank-tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 10px; }
+    .bank-tab { padding: 4px 11px; border-radius: 20px; border: 1px solid var(--border); font-size: 12px; font-family: inherit; cursor: pointer; color: var(--text-secondary); background: transparent; transition: all .15s; }
+    .bank-tab:hover { border-color: var(--border-hover); color: var(--text-primary); }
+    .bank-tab.on { background: var(--navy); color: var(--yellow); border-color: var(--navy); font-weight: 500; }
+    .bank-grid { display: flex; flex-direction: column; gap: 5px; max-height: 240px; overflow-y: auto; scrollbar-width: thin; }
+    .bank-grid::-webkit-scrollbar { width: 4px; }
+    .bank-grid::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+    .bank-item { display: flex; align-items: flex-start; gap: 10px; padding: 9px 11px; border-radius: var(--r-sm); border: 1px solid var(--border); cursor: pointer; transition: all .15s; background: var(--cream); }
+    .bank-item:hover { border-color: var(--yellow); background: var(--yellow-light); }
+    .bank-item-icon { font-size: 15px; flex-shrink: 0; margin-top: 1px; }
+    .bank-item-text { font-size: 13px; color: var(--text-primary); line-height: 1.45; }
+    .bank-item-angle { font-size: 11px; color: var(--text-tertiary); margin-top: 2px; }
+    .bank-actions { display: flex; gap: 6px; margin-top: 8px; }
+    .bank-random-btn { flex: 1; padding: 8px; border-radius: var(--r-sm); border: 1px dashed var(--border); background: transparent; font-size: 12px; font-family: inherit; cursor: pointer; color: var(--text-secondary); transition: all .15s; display: flex; align-items: center; justify-content: center; gap: 5px; }
+    .bank-random-btn:hover { border-color: var(--yellow); color: var(--yellow-dark); background: var(--yellow-light); }
+
     /* how to use */
     .how { background: var(--yellow-light); border: 1px solid var(--yellow); border-radius: var(--r-md); padding: 12px 14px; margin-top: 10px; font-size: 13px; color: var(--yellow-dark); line-height: 1.7; }
     .how strong { font-weight: 600; }
@@ -118,6 +135,16 @@
   <div class="card">
     <div class="label">Topik konten</div>
     <textarea class="topic-input" id="topicInput" placeholder="Tulis topiknya di sini. Makin spesifik makin bagus. Contoh: cara bangun pagi tanpa rasa malas, tips hemat uang akhir bulan, cara fokus kerja dari rumah..."></textarea>
+  </div>
+
+  <!-- TOPIC BANK -->
+  <div class="card" id="bankCard">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:9px">
+      <div class="label" style="margin-bottom:0">Bank topik</div>
+      <button class="bank-random-btn" style="flex:none;padding:4px 11px;font-size:12px" onclick="randomTopic()">↻ Acak topik</button>
+    </div>
+    <div class="bank-tabs" id="bankTabs"></div>
+    <div class="bank-grid" id="bankGrid"></div>
   </div>
 
   <!-- CATEGORY + OPTIONS -->
@@ -212,7 +239,171 @@ setupChips('catChips', 'cat');
 setupChips('toneChips', 'tone');
 setupChips('fmtChips', 'fmt');
 
-/* prompt builder */
+/* ── TOPIC BANK ── */
+const BANK = {
+  Produktivitas: [
+    { icon: '⚡', text: 'Cara kerja fokus tanpa terganggu notifikasi', angle: 'deep work · time blocking' },
+    { icon: '📋', text: 'Kenapa to-do list panjang justru bikin nggak produktif', angle: 'kontra-intuitif · sistem kerja' },
+    { icon: '🌅', text: 'Rutinitas pagi yang benar-benar mengubah hari', angle: 'morning routine · habit' },
+    { icon: '⏱️', text: 'Teknik Pomodoro — cara kerjanya dan kenapa efektif', angle: 'time management · fokus' },
+    { icon: '🔋', text: 'Kenapa energi lebih penting dikelola daripada waktu', angle: 'energy management · produktivitas' },
+    { icon: '📵', text: 'Digital detox kecil yang bisa dimulai hari ini', angle: 'screen time · fokus' },
+    { icon: '🗂️', text: 'Cara prioritas kerja supaya yang penting benar-benar selesai', angle: 'prioritas · Eisenhower matrix' },
+    { icon: '🌙', text: 'Rutinitas malam yang bikin besok pagi lebih ringan', angle: 'evening routine · persiapan' },
+    { icon: '🔕', text: 'Bahaya multitasking yang sering nggak kita sadari', angle: 'fokus · kualitas kerja' },
+    { icon: '📝', text: 'Cara bikin meeting lebih singkat dan efektif', angle: 'kerja · komunikasi' },
+  ],
+  Habit: [
+    { icon: '🔗', text: 'Habit stacking — cara paling mudah bangun kebiasaan baru', angle: 'habit stacking · James Clear' },
+    { icon: '📅', text: 'Kenapa resolusi tahun baru hampir selalu gagal di bulan kedua', angle: 'kontra-intuitif · behavior design' },
+    { icon: '2️⃣', text: 'Aturan dua menit — mulai kebiasaan baru dari yang paling kecil', angle: 'atomic habits · starting small' },
+    { icon: '🧠', text: 'Bagaimana otak membentuk kebiasaan (dan cara memanfaatkannya)', angle: 'psikologi · habit loop' },
+    { icon: '📊', text: 'Kenapa tracking habit sederhana lebih efektif dari yang rumit', angle: 'habit tracker · konsistensi' },
+    { icon: '🌱', text: 'Cara berhenti dari kebiasaan buruk tanpa drama', angle: 'breaking bad habits · mindset' },
+    { icon: '🏃', text: 'Olahraga konsisten tanpa harus ke gym setiap hari', angle: 'habit olahraga · sustainable' },
+    { icon: '📖', text: 'Cara bikin kebiasaan membaca bertahan lebih dari sebulan', angle: 'reading habit · konsistensi' },
+    { icon: '🆔', text: 'Identity-based habits: cara tercepat untuk berubah', angle: 'identitas · atomic habits' },
+    { icon: '🎯', text: 'Kenapa motivasi bukan alat yang bisa diandalkan untuk habit', angle: 'motivation vs system · disiplin' },
+  ],
+  'Self improvement': [
+    { icon: '🗺️', text: 'Cara tahu arah hidup yang benar-benar kamu mau', angle: 'self-awareness · purpose' },
+    { icon: '🔄', text: 'Kenapa perbandingan dengan orang lain selalu bikin stuck', angle: 'comparison trap · mindset' },
+    { icon: '💬', text: 'Cara minta feedback yang jujur dan benar-benar berguna', angle: 'growth · feedback' },
+    { icon: '🪞', text: 'Refleksi harian — kebiasaan kecil yang dampaknya besar', angle: 'journaling · self-awareness' },
+    { icon: '📚', text: 'Cara belajar hal baru lebih cepat dan lebih dalam', angle: 'learning · metakognisi' },
+    { icon: '😣', text: 'Comfort zone: kapan harus keluar dan kapan nggak perlu', angle: 'growth vs burnout · nuanced' },
+    { icon: '🏆', text: 'Cara merayakan progress kecil tanpa terasa lebay', angle: 'self-reward · motivasi intrinsik' },
+    { icon: '⚖️', text: 'Bedanya sibuk berkembang vs pura-pura berkembang', angle: 'kontra-intuitif · toxic productivity' },
+    { icon: '🎙️', text: 'Cara bicara lebih percaya diri dalam berbagai situasi', angle: 'komunikasi · kepercayaan diri' },
+    { icon: '🧩', text: 'Kenapa self improvement yang dipaksakan sering berbalik menyakiti', angle: 'self-compassion · balance' },
+  ],
+  Finansial: [
+    { icon: '💰', text: 'Cara catat pengeluaran yang simpel dan benar-benar dijalani', angle: 'budgeting · tracking' },
+    { icon: '🏦', text: 'Kenapa menabung dari "sisa" tidak pernah berhasil', angle: 'pay yourself first · sistem' },
+    { icon: '🛡️', text: 'Dana darurat: berapa yang ideal dan cara memulainya', angle: 'emergency fund · fondasi' },
+    { icon: '📈', text: 'Cara mulai investasi dari nol tanpa modal besar', angle: 'investasi pemula · reksa dana' },
+    { icon: '🛒', text: 'Cara berhenti impulsive buying tanpa harus pelit ke diri sendiri', angle: 'spending habits · mindful spending' },
+    { icon: '💳', text: 'Utang yang "aman" dan utang yang harus segera diselesaikan', angle: 'debt management · prioritas' },
+    { icon: '📱', text: 'Berapa banyak uang yang habis untuk langganan yang terlupakan', angle: 'subscription audit · penghematan' },
+    { icon: '🎯', text: 'Cara nabung untuk tujuan spesifik (liburan, nikah, rumah)', angle: 'sinking fund · goal-based saving' },
+    { icon: '💼', text: 'Side income kecil yang realistis untuk gaji pas-pasan', angle: 'penghasilan tambahan · realistic' },
+    { icon: '🧮', text: '50/30/20 rule — cara budgeting paling simpel yang ada', angle: 'budgeting · aturan keuangan' },
+  ],
+  'Rumah & lifestyle': [
+    { icon: '🏠', text: 'Prinsip satu tempat untuk setiap barang — cara rumah selalu rapi', angle: 'organisasi · minimalis' },
+    { icon: '🌿', text: 'Cara dekorasi rumah hemat yang tetap estetik', angle: 'interior · budget-friendly' },
+    { icon: '🧹', text: 'Rutinitas bersih-bersih harian yang cuma 10 menit', angle: 'rumah rapi · sustainable' },
+    { icon: '📦', text: 'Decluttering tanpa drama — cara mulai dari mana', angle: 'minimalis · Marie Kondo' },
+    { icon: '💡', text: 'Kenapa pencahayaan adalah hal paling mengubah suasana rumah', angle: 'interior · mood' },
+    { icon: '🌱', text: 'Tanaman rumahan untuk pemula yang susah mati', angle: 'tanaman · lifestyle' },
+    { icon: '🛏️', text: 'Cara bikin kamar tidur terasa lebih nyaman dan bersih', angle: 'bedroom · quality of life' },
+    { icon: '♻️', text: 'One-in-one-out: kebiasaan kecil yang mencegah rumah menumpuk', angle: 'minimalis · habit' },
+    { icon: '🔌', text: 'Cara hemat listrik di rumah tanpa terasa tersiksa', angle: 'penghematan · lifestyle' },
+    { icon: '🍳', text: 'Meal prep sederhana untuk yang nggak suka masak', angle: 'memasak · efisiensi' },
+  ],
+  Relasi: [
+    { icon: '👂', text: 'Cara mendengarkan yang benar-benar membuat orang merasa didengar', angle: 'active listening · koneksi' },
+    { icon: '🗣️', text: 'Cara menyampaikan pendapat tanpa bikin suasana panas', angle: 'asertif · komunikasi' },
+    { icon: '⚡', text: 'Tanda-tanda hubungan yang menguras energi vs yang mengisi energi', angle: 'relasi sehat · self-awareness' },
+    { icon: '🚧', text: 'Batasan dalam hubungan — cara menerapkannya tanpa merasa bersalah', angle: 'boundaries · healthy relationship' },
+    { icon: '💬', text: 'Kenapa asumsi adalah musuh terbesar dalam komunikasi', angle: 'komunikasi · konflik' },
+    { icon: '🤝', text: 'Cara meminta maaf yang benar-benar bekerja', angle: 'rekonsiliasi · hubungan' },
+    { icon: '❤️', text: 'Love language — kenapa cara kita memberi kasih sayang kadang salah sasaran', angle: 'love language · pasangan' },
+    { icon: '🧊', text: 'Cara menghadapi konflik tanpa melukai atau mengalah berlebihan', angle: 'conflict resolution · balance' },
+    { icon: '📏', text: 'Teman yang baik vs teman yang nyaman — bedanya penting', angle: 'pertemanan · kualitas relasi' },
+    { icon: '📵', text: 'Quality time di era HP — cara hadir yang benar-benar hadir', angle: 'present · koneksi' },
+  ],
+  Kesehatan: [
+    { icon: '😴', text: 'Kenapa tidur 7-8 jam adalah investasi terbaik yang sering diabaikan', angle: 'sleep · fondasi kesehatan' },
+    { icon: '🚶', text: 'Manfaat jalan kaki 30 menit sehari yang lebih besar dari yang dikira', angle: 'gerak ringan · sustainable' },
+    { icon: '💧', text: 'Tanda-tanda kamu dehidrasi yang sering disalahartikan sebagai hal lain', angle: 'hidrasi · awareness' },
+    { icon: '🧠', text: 'Cara mengelola stres sebelum stres yang mengelola kamu', angle: 'stress management · mental health' },
+    { icon: '📱', text: 'Cara tidur lebih baik dengan mengurangi layar sebelum tidur', angle: 'sleep hygiene · screen time' },
+    { icon: '🥗', text: 'Cara makan lebih sehat tanpa harus diet ketat', angle: 'nutrisi · mindful eating' },
+    { icon: '🏋️', text: 'Olahraga untuk yang nggak suka olahraga — mulai dari mana', angle: 'exercise · pemula' },
+    { icon: '😤', text: 'Cara bernapas untuk menenangkan diri di saat stres', angle: 'breathing · anxiety' },
+    { icon: '🌞', text: 'Kenapa paparan sinar matahari pagi penting untuk mood dan tidur', angle: 'circadian rhythm · mood' },
+    { icon: '💆', text: 'Self-care yang benar-benar mengisi energi vs yang cuma terlihat self-care', angle: 'self-care · mental health' },
+  ],
+  Karier: [
+    { icon: '🏆', text: 'Cara membangun reputasi kerja yang baik dari hal-hal kecil', angle: 'reputasi · profesionalisme' },
+    { icon: '📢', text: 'Cara komunikasi yang membuat pendapatmu lebih didengar di tempat kerja', angle: 'komunikasi · pengaruh' },
+    { icon: '🌐', text: 'Networking yang genuine dan tidak terasa awkward', angle: 'networking · relasi profesional' },
+    { icon: '📋', text: 'Cara dokumentasikan pencapaian kerja untuk negosiasi karier', angle: 'personal branding · negosiasi' },
+    { icon: '📚', text: 'Cara terus belajar di tengah kesibukan kerja', angle: 'upskilling · learning habit' },
+    { icon: '🔁', text: 'Cara minta feedback dari atasan yang benar-benar berguna', angle: 'feedback · growth' },
+    { icon: '⚖️', text: 'Work-life balance yang realistis — bukan soal sama rata', angle: 'balance · burnout prevention' },
+    { icon: '📧', text: 'Cara menulis email kerja yang jelas dan profesional', angle: 'komunikasi tertulis · profesional' },
+    { icon: '🚀', text: 'Tanda kamu sudah siap untuk tanggung jawab yang lebih besar', angle: 'karier · growth' },
+    { icon: '🧭', text: 'Cara tahu kapan harus bertahan atau pindah kerja', angle: 'keputusan karier · self-awareness' },
+  ],
+  Mindset: [
+    { icon: '🔄', text: 'Growth mindset vs fixed mindset — bedanya dalam kehidupan nyata', angle: 'Carol Dweck · cara berpikir' },
+    { icon: '🧠', text: 'Kenapa overthinking hampir selalu tentang menghindari aksi', angle: 'overthinking · kontra-intuitif' },
+    { icon: '⏳', text: 'Cara berhenti menunggu waktu yang tepat untuk mulai', angle: 'action · procrastination' },
+    { icon: '🎭', text: 'Imposter syndrome — cara menghadapinya tanpa pura-pura tidak ada', angle: 'self-doubt · karier' },
+    { icon: '😣', text: 'Cara menghadapi kegagalan tanpa terlalu keras pada diri sendiri', angle: 'self-compassion · resiliensi' },
+    { icon: '🪟', text: 'Cara mengubah cara pandang terhadap masalah yang sama', angle: 'reframing · perspektif' },
+    { icon: '🙏', text: 'Gratitude yang benar-benar mengubah cara otak bekerja', angle: 'gratitude practice · neurologi' },
+    { icon: '📉', text: 'Kenapa progress tidak selalu linear — dan itu normal', angle: 'ekspektasi · proses' },
+    { icon: '💬', text: 'Self-talk negatif: cara menyadarinya dan menggantikannya', angle: 'inner critic · psikologi' },
+    { icon: '🎯', text: 'Cara mengelola energi mental supaya tidak cepat habis', angle: 'mental energy · fokus' },
+  ],
+};
+
+const ALL_TOPICS = Object.values(BANK).flat();
+let activeBankCat = 'Produktivitas';
+
+function renderBankTabs() {
+  const tabs = document.getElementById('bankTabs');
+  const cats = Object.keys(BANK);
+  tabs.innerHTML = cats.map(c => `<button class="bank-tab${c === activeBankCat ? ' on' : ''}" onclick="switchBankCat('${c}')">${c}</button>`).join('');
+}
+
+function renderBankGrid(cat) {
+  const grid = document.getElementById('bankGrid');
+  grid.innerHTML = BANK[cat].map(item => `
+    <div class="bank-item" onclick="useTopic('${item.text.replace(/'/g,"\\'")}', '${cat}')">
+      <span class="bank-item-icon">${item.icon}</span>
+      <div>
+        <div class="bank-item-text">${item.text}</div>
+        <div class="bank-item-angle">${item.angle}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function switchBankCat(cat) {
+  activeBankCat = cat;
+  renderBankTabs();
+  renderBankGrid(cat);
+}
+
+function useTopic(text, cat) {
+  document.getElementById('topicInput').value = text;
+  // also switch the category chip to match
+  S.cat = cat;
+  document.getElementById('catChips').querySelectorAll('.chip').forEach(c => {
+    c.classList.toggle('on', c.dataset.val === cat);
+  });
+  document.getElementById('topicInput').focus();
+  document.getElementById('topicInput').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function randomTopic() {
+  const item = ALL_TOPICS[Math.floor(Math.random() * ALL_TOPICS.length)];
+  const cat = Object.keys(BANK).find(k => BANK[k].includes(item));
+  useTopic(item.text, cat);
+  // also update bank tab to reflect cat
+  activeBankCat = cat;
+  renderBankTabs();
+  renderBankGrid(cat);
+}
+
+renderBankTabs();
+renderBankGrid(activeBankCat);
+
+/* ── PROMPT BUILDER ── */
 function buildPrompt(topic, cat, tone, fmt) {
   return `Kamu adalah content writer untuk akun Threads bernama "tips.solutip" dengan tagline "tips tips untuk hidup yang lebih baik."
 
